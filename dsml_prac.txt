@@ -1,0 +1,881 @@
+1. Perform the following operations using Python on a data set : read data from different formats(like csv, xls),indexing and selecting data, sort data, describe attributes of data, checking data types of each column. (Use Titanic Dataset).
+->
+import pandas as pd
+df=pd.read_csv("Titanic.csv")
+print(df.head())
+print(df.describe())
+print(df.describe(include="object"))
+print(df.iloc[10:15])
+print(df[["Age","Cabin"]].head())
+print(df.sort_values(by="Fare",ascending=False).head())
+print(df.dtypes)
+
+2. Perform the following operations using Python on the Telecom_Churn dataset. Compute and display summary statistics for each feature available in the dataset using separate commands for each statistic. (e.g. minimum value, maximum value, mean, range, standard deviation, variance and percentiles).
+-->
+import pandas as pd
+
+df = pd.read_csv("Telecom Churn.csv")
+
+# Convert numeric + boolean columns to float
+numeric_df = df.select_dtypes(include=["number", "bool"]).astype(float)
+
+print(numeric_df.head())
+
+print("\n=== Minimum Values ===")
+print(numeric_df.min())
+
+print("\n=== Maximum Values ===")
+print(numeric_df.max())
+
+print("\n=== Mean Values ===")
+print(numeric_df.mean())
+
+print("\n=== Range (Max - Min) ===")
+print(numeric_df.max() - numeric_df.min())
+
+print("\n=== Standard Deviation ===")
+print(numeric_df.std())
+
+print("\n=== Variance ===")
+print(numeric_df.var())
+
+print("\n=== Percentiles (25%, 50%, 75%) ===")
+print(numeric_df.quantile([0.25, 0.50, 0.75]))
+
+
+3. Perform the following operations using Python on the data set House_Price Prediction dataset. Compute standard deviation, variance and percentiles using separate commands, for each feature. Create a histogram for each feature in the dataset to illustrate the feature distributions.
+-->
+import pandas as pd
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("C:\\Users\\gaura\\Desktop\\dsml_prac\\code\\ass3\\House Data.csv")
+number_df=df.select_dtypes(include=["number"])
+
+print(df.head())
+print(number_df.head())
+print(number_df.mean())
+print(number_df.max())
+print(number_df.min())
+print(number_df.std())
+print(number_df.var())
+
+for col in number_df.columns:
+    plt.figure(figsize=(6,4))
+    plt.hist(number_df[col].dropna(), bins=30)
+    plt.title(f"Histogram of {col}")
+    plt.xlabel(col)
+    plt.ylabel("Frequency")
+    plt.show()
+
+4. Write a program to do: A dataset collected in a cosmetics shop showing details of customers and whether or not they responded to a special offer to buy a new lip-stick is shown in table below. (Implement step by step using commands - Dont use library) Use this dataset to build a decision tree, with Buys as the target variable, to help in buying lipsticks in the future. Find the root node of the decision tree. 
+--> 
+import pandas as pd
+import math
+
+# ------------------------------------
+# Load CSV using pandas
+# ------------------------------------
+df = pd.read_csv("C:\\Users\\gaura\\Desktop\\dsml_prac\\code\\ass4\\Lipstick.csv")
+
+# Remove ID column if present
+if "Id" in df.columns:
+    df = df.drop(columns=["Id"])
+
+# Convert dataframe rows to list of lists (same format as before)
+data = df.values.tolist()
+
+# Last column is the target ALWAYS
+target_index = len(df.columns) - 1
+
+
+# ------------------------------------
+# Group by feature
+# ------------------------------------
+def group_by_feature(data, feature_idx):
+    groups = {}
+
+    for row in data:
+        key = row[feature_idx]
+
+        if key not in groups:
+            groups[key] = {"yes": 0, "no": 0}
+
+        if str(row[target_index]).lower() == "yes":
+            groups[key]["yes"] += 1
+        else:
+            groups[key]["no"] += 1
+
+    return groups
+
+
+# ------------------------------------
+# Entropy functions
+# ------------------------------------
+def entropy_from_counts(yes, no):
+    total = yes + no
+    if yes == 0 or no == 0:
+        return 0
+    p_yes = yes / total
+    p_no = no / total
+    return -(p_yes * math.log2(p_yes) + p_no * math.log2(p_no))
+
+
+def total_entropy(data):
+    yes = sum(1 for row in data if str(row[target_index]).lower() == "yes")
+    no  = sum(1 for row in data if str(row[target_index]).lower() == "no")
+    return entropy_from_counts(yes, no)
+
+
+def info_gain(data, feature_idx):
+    parent = total_entropy(data)
+    groups = group_by_feature(data, feature_idx)
+    total = len(data)
+
+    weighted = 0
+    for key, g in groups.items():
+        size = g["yes"] + g["no"]
+        weighted += (size / total) * entropy_from_counts(g["yes"], g["no"])
+
+    return parent - weighted
+
+
+# ------------------------------------
+# Get all feature columns automatically
+# ------------------------------------
+feature_names = df.columns[:-1] 
+best_gain = -1
+root = ""
+
+for idx, name in enumerate(feature_names):
+    gain = info_gain(data, idx)
+
+    print(f"Gain for {name}: {gain:.4f}")
+
+    if gain > best_gain:
+        best_gain = gain
+        root = name
+
+print("\nRoot Node:", root)
+
+5. Write a program to do: A dataset collected in a cosmetics shop showing details of customers and whether or not they responded to a special offer to buy a new lip-stick is shown in table below. (Use library commands)
+According to the decision tree you have made from the previous training data set, what is the decision for the test data: [Age < 21, Income = Low, Gender = Female, Marital Status = Married]? 
+-->
+import pandas as pd
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.preprocessing import LabelEncoder
+
+
+df = pd.read_csv("C:\\Users\\gaura\\Desktop\\dsml_prac\\code\\ass4\\Lipstick.csv")
+df=df.drop(columns=["Id"]) if "Id" in df.columns else df
+# Encoding
+le = LabelEncoder()
+df_encoded = df.copy()
+for col in df_encoded.columns:
+        df_encoded[col] = le.fit_transform(df[col])
+
+# Train
+X = df_encoded.drop(columns=['Buys'])
+y = df_encoded['Buys']
+model = DecisionTreeClassifier()
+model.fit(X, y)
+
+# Predict: Age<21(1), Income=Low(1), Gender=Female(0), Married(0)
+# Mappings based on alphabet: Age(<21=1, 21-35=0, >35=2), Income(High=0, Low=1, Med=2)
+test = pd.DataFrame([{
+    "Age": "<21",
+    "Income": "Low",
+    "Gender": "Female",
+    "Ms": "Married"
+}])
+
+for col in test.columns:
+        test[col]= le.fit(df[col]).transform(test[col])
+pre="yes" if model.predict(test)[0]==1 else 'no'
+print(pre)
+
+
+
+6. Write a program to do: A dataset collected in a cosmetics shop showing details of customers and whether or not they responded to a special offer to buy a new lip-stick is shown in table below. (Use library commands)
+According to the decision tree you have made from the previous training data set, what is the decision for the test data: [Age > 35, Income = Medium, Gender = Female, Marital Status = Married]? 
+-->
+import pandas as pd
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.preprocessing import LabelEncoder
+
+df= pd.read_csv("C:\\Users\\gaura\\Desktop\\dsml_prac\\code\\ass4\\Lipstick.csv")
+df=df.drop(columns=['Id']) if 'Id' in df.columns else df
+
+df_encoded=df.copy()
+le = LabelEncoder()
+for col in df_encoded.columns:
+    df_encoded[col]=le.fit_transform(df[col])
+
+y=df_encoded['Buys']
+x=df_encoded.drop(columns=['Buys'])
+model=DecisionTreeClassifier()
+model.fit(x,y)
+# test case
+
+test = pd.DataFrame({
+    "Age":["21-35"],
+    "Income":["Low"],
+    "Gender":["Male"],
+    "Marital Status":["Married"]
+})
+for col in test.columns:
+    test[col]=le.fit_transform(test[col])
+
+prediction = model.predict(test)
+
+print("Buys" if prediction[0]==1 else "Not buy")
+
+
+
+7. Write a program to do: A dataset collected in a cosmetics shop showing details of customers and whether or not they responded to a special offer to buy a new lip-stick is shown in table below. (Use library commands)
+According to the decision tree you have made from the previous training data set, what is the decision for the test data: [Age > 35, Income = Medium, Gender = Female, Marital Status = Married]? 
+-->same as 6th
+
+
+
+
+8. Write a program to do: A dataset collected in a cosmetics shop showing details of customers and whether or not they responded to a special offer to buy a new lip-stick is shown in table below. (Use library commands)
+According to the decision tree you have made from the previous training data set, what is the decision for the test data: [Age = 21-35, Income = Low, Gender = Male, Marital Status = Married]? 
+-->
+same as 6th
+
+9. Write a program to do the following: You have given a collection of 8 points. P1=[0.1,0.6] P2=[0.15,0.71] P3=[0.08,0.9] P4=[0.16, 0.85] P5=[0.2,0.3] P6=[0.25,0.5] P7=[0.24,0.1] P8=[0.3,0.2]. Perform the k-mean clustering with initial centroids as m1=P1 =Cluster#1=C1 and m2=P8=cluster#2=C2. Answer the following 1] Which cluster does P6 belong to? 2] What is the population of a cluster around m2? 3] What is the updated value of m1 and m2? 
+-->
+# clustering
+import numpy as np
+
+# Data points
+points = np.array([
+    [0.1, 0.6],
+    [0.15, 0.71],
+    [0.08, 0.9],
+    [0.16, 0.85],
+    [0.2, 0.3],
+    [0.25, 0.5],
+    [0.24, 0.1],
+    [0.3, 0.2]
+])
+
+# Initial centroids
+c1 = points[0]
+c2 = points[7]
+
+def dist(a,b):
+    return np.sqrt(np.sum((a-b)**2))
+
+cluster1 = []
+cluster2 = []
+
+for p in points:
+    if dist(p, c1) < dist(p, c2):
+        cluster1.append(p)
+        c1 = np.mean(cluster1, axis=0)     # UPDATE centroid instantly
+    else:
+        cluster2.append(p)
+        c2 = np.mean(cluster2, axis=0)     # UPDATE centroid instantly
+
+print("\nCluster 1:", np.array(cluster1))
+print("Cluster 2:", np.array(cluster2))
+print("\nFinal Centroid 1:", c1)
+print("Final Centroid 2:", c2)
+
+
+
+
+
+
+10. Write a program to do the following: You have given a collection of 8 points. P1=[2, 10] P2=[2, 5] P3=[8, 4] P4=[5, 8] P5=[7,5] P6=[6, 4] P7=[1, 2] P8=[4, 9]. Perform the k-mean clustering with initial centroids as m1=P1 =Cluster#1=C1 and m2=P4=cluster#2=C2, m3=P7 =Cluster#3=C3. Answer the following 1] Which cluster does P6 belong to? 2] What is the population of a cluster around m3? 3] What is the updated value of m1, m2, m3?
+-->
+import numpy as np
+
+points = np.array([
+    [2, 10],
+    [2, 5],
+    [8, 4],
+    [5, 8],
+    [7, 5],
+    [6, 4],
+    [1, 2],
+    [4, 9]
+])
+
+# Initial centroids
+c1 = points[0]   # (2,10)
+c2 = points[3]   # (5,8)
+c3 = points[6]   # (1,2)
+
+def euclidean(p, c):
+    return np.sqrt(np.sum((p - c) ** 2))
+
+cluster1 = []
+cluster2 = []
+cluster3 = []
+
+# Assign each point and update centroid immediately
+for p in points:
+    d1 = euclidean(p, c1)
+    d2 = euclidean(p, c2)
+    d3 = euclidean(p, c3)
+
+    if d1 <= d2 and d1 <= d3:
+        cluster1.append(p)
+        c1 = np.mean(cluster1, axis=0)     # UPDATE centroid instantly
+    elif d2 <= d1 and d2 <= d3:
+        cluster2.append(p)
+        c2 = np.mean(cluster2, axis=0)     # UPDATE centroid instantly
+    else:
+        cluster3.append(p)
+        c3 = np.mean(cluster3, axis=0)     # UPDATE centroid instantly
+
+# Convert clusters to numpy arrays
+cluster1 = np.array(cluster1)
+cluster2 = np.array(cluster2)
+cluster3 = np.array(cluster3)
+
+print("\nCluster 1:", cluster1)
+print("Cluster 2:", cluster2)
+print("Cluster 3:", cluster3)
+
+print("\nFinal Centroid 1:", c1)
+print("Final Centroid 2:", c2)
+print("Final Centroid 3:", c3)
+
+# Check cluster of point P6 = (6,4)
+P6 = np.array([6, 4])
+d1 = euclidean(P6, c1)
+d2 = euclidean(P6, c2)
+d3 = euclidean(P6, c3)
+
+if d1 <= d2 and d1 <= d3:
+    print("\nP6 belongs to Cluster 1")
+elif d2 <= d1 and d2 <= d3:
+    print("\nP6 belongs to Cluster 2")
+else:
+    print("\nP6 belongs to Cluster 3")
+
+print("\nPopulation of Cluster 3:", len(cluster3))
+
+ 
+11. Use Iris flower dataset and perform following : 
+1. List down the features and their types (e.g., numeric, nominal) available in the dataset. 2. Create a histogram for each feature in the dataset to illustrate the feature distributions.
+-->
+import pandas as pd
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("C:\\Users\\gaura\\Desktop\\dsml_prac\\code\\ass11\\IRIS.csv")
+print(df.head())
+
+# Identify feature types
+for col in df.columns:
+    if df[col].dtype in ['int64','float64']:
+        print(col, "is Numeric")
+    else:
+        print(col, "is Nominal")
+
+# Create histograms
+for col in df.columns:
+    if df[col].dtype in ['int64', 'float64']:     # only numeric columns
+        plt.figure(figsize=(6,4))
+        plt.hist(df[col], bins=10)
+        plt.title(f"Histogram of {col}")
+        plt.xlabel(col)
+        plt.ylabel("Frequency")
+        plt.show()
+
+
+
+
+
+12.Use Iris flower dataset and perform following : 
+1.	Create a box plot for each feature in the dataset.
+2.	Identify and discuss distributions and identify outliers from them.
+-->
+import pandas as pd
+import matplotlib.pyplot as plt
+
+df=pd.read_csv("C:\\Users\\gaura\\Desktop\\dsml_prac\\code\\ass11\\IRIS.csv")
+print(df.head())
+num_df=df.select_dtypes(['int','float'])
+
+for col in num_df.columns:
+    plt.figure(figsize=(6,4))
+    plt.boxplot(df[col],showmeans=True,meanline=True)
+    plt.title(f"Boxplot of {col}")
+    plt.xlabel(col)
+    plt.ylabel('freq')
+    plt.show()
+
+
+
+13. Use the covid_vaccine_statewise.csv dataset and perform the following analytics.
+a. Describe the dataset
+b. Number of persons state wise vaccinated for first dose in India
+c. Number of persons state wise vaccinated for second dose in India
+-->
+import pandas as pd 
+df = pd.read_csv('e:/PROGRAMMING LANGUAGES/Python folder/DSML Asssignments/Covid Vaccine Statewise.csv')
+
+# Fill missing values in dose columns
+df["First Dose Administered"] = df["First Dose Administered"].fillna(0)
+df["Second Dose Administered"] = df["Second Dose Administered"].fillna(0)
+
+# description
+print(df.describe())
+
+# columns
+print(df.columns)
+
+# State-wise vaccinated for first dose
+first_dose = df.groupby("State")["First Dose Administered"].sum()
+print(first_dose)
+
+# State-wise vaccinated for second dose
+second_dose = df.groupby("State")["Second Dose Administered"].sum()
+print(second_dose)
+
+
+
+
+14. Use the covid_vaccine_statewise.csv dataset and perform the following analytics.
+A. Describe the dataset.
+B. Number of Males vaccinated
+C.. Number of females vaccinated
+-->
+import pandas as pd 
+df = pd.read_csv('C:\\Users\\gaura\\Desktop\\dsml_prac\\code\\ass13\\Covid Vaccine Statewise.csv')
+
+# Fill missing values in dose columns
+df["First Dose Administered"] = df["First Dose Administered"].fillna(0)
+df["Second Dose Administered"] = df["Second Dose Administered"].fillna(0)
+
+# description
+print(df.describe())
+
+# columns
+print(df.columns)
+
+# State-wise vaccinated for first dose
+first_dose = df.groupby("State")["First Dose Administered"].sum()
+print(first_dose)
+
+# State-wise vaccinated for second dose
+second_dose = df.groupby("State")["Second Dose Administered"].sum()
+print(second_dose)
+
+
+
+
+
+
+15. Use the dataset 'titanic'. The dataset contains 891 rows and contains information about the passengers who boarded the unfortunate Titanic ship. Use the Seaborn library to see if we can find any patterns in the data.
+-->
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("e:/PROGRAMMING LANGUAGES/Python folder/DSML Asssignments/Titanic.csv")
+
+print(df.head())
+
+# pattern 1 - Survival count by gender
+sns.countplot(x='Sex',hue='Survived',data=df)
+plt.title("Survival count by gender")
+plt.show()
+
+# Pattern 2 — Survival by Passenger Class (Pclass)
+sns.countplot(x="Pclass",hue="Survived",data=df)
+plt.title("Survival by Passenger Class (Pclass)")
+plt.show()
+
+# Pattern 3 — Age distribution with Survived
+sns.histplot(data=df, x="Age", hue="Survived", kde=True)
+plt.title("Survival by Age Distribution")
+plt.show()
+
+# Pattern 4 — Survival based on Embarkation Port
+sns.countplot(x="Embarked", hue="Survived", data=df)
+plt.title("Survival by Embarkation Port")
+plt.show()
+
+
+
+
+16. Use the inbuilt dataset 'titanic'. The dataset contains 891 rows and contains information about the passengers who boarded the unfortunate Titanic ship. Write a code to check how the price of the ticket (column name: 'fare') for each passenger is distributed by plotting a histogram.
+-->
+import pandas as pd 
+import matplotlib.pyplot as plt
+df = pd.read_csv("e:/PROGRAMMING LANGUAGES/Python folder/DSML Asssignments/Titanic.csv")
+print(df.head())
+#  Step 2: Handle missing values in Fare 
+df["Fare"] = df["Fare"].fillna(0)
+# histogram
+plt.hist(df["Fare"],bins=30,color="blue",edgecolor='black')
+plt.title("Distrubution of ticker fare")
+plt.xlabel("fare")
+plt.ylabel("No. of Passengers")
+plt.show()
+
+
+17. Compute Accuracy, Error rate, Precision, Recall for following confusion matrix ( Use formula for each)
+True Positives (TPs): 1	False Positives (FPs): 1
+False Negatives (FNs): 8	True Negatives (TNs): 90
+-->
+TP = 1
+FP = 1 
+FN = 8 
+TN = 90
+# Accuracy 
+accuracy = (TP+TN)/(TP+TN+FP+FN)
+print("Accuracy is: ",accuracy)
+# error rate
+error_rate = (FP+FN)/(TP+TN+FP+FN)
+print("Error rate: ",error_rate)
+# precision
+precision = TP/(TP+FP)
+print("Precision is: ",precision)
+# recall 
+recall = TP/(TP+FN)
+print("Recall: ",recall)
+
+
+
+
+18. Use House_Price prediction dataset. Provide summary statistics (mean, median, minimum, maximum, standard deviation) of variables (categorical vs quantitative) such as- For example, if categorical variable is age groups and quantitative variable is income, then provide summary statistics of income grouped by the age groups.
+-->
+import pandas as pd
+
+# load dataset
+df = pd.read_csv("C:\\Users\\gaura\\Desktop\\dsml_prac\\code\\ass18\\House Data.csv")
+
+# list categorical and quantitative columns
+categorical_cols = df.select_dtypes(include=['object']).columns
+quantitative_cols = df.select_dtypes(include=['int64','float64']).columns
+
+print("Categorical Columns:", categorical_cols.tolist())
+print("Quantitative Columns:", quantitative_cols.tolist())
+
+# Example:
+# categorical variable: "Neighborhood"
+# quantitative variable: "SalePrice"
+cat_var = "district"
+quant_var = "NumberFloorsofBuilding"        # choose any numeric column
+
+# grouped summary statistics
+grouped_stats = df.groupby(cat_var)[quant_var].agg(
+    ['mean', 'median', 'min', 'max', 'std']
+)
+
+print("\nSummary Statistics of", quant_var, "grouped by", cat_var)
+print(grouped_stats)
+
+
+
+
+19. Write a Python program to display some basic statistical details like percentile, mean, standard deviation etc (Use python and pandas commands) the species of ‘Iris-setosa’, ‘Iris-versicolor’ and ‘Iris-versicolor’ of iris.csv dataset.
+-->
+import pandas as pd
+
+# Load dataset
+df = pd.read_csv("C:\\Users\\gaura\\Desktop\\dsml_prac\\code\\ass19\\Iris.csv")
+
+# The species present are:
+# Iris-setosa, Iris-versicolor, Iris-virginica
+
+species_list = ["Iris-setosa", "Iris-versicolor", "Iris-virginica"]
+
+for sp in species_list:
+    print("\n======================================")
+    print(f"Statistics for: {sp}")
+    print("======================================")
+
+    # Filter the species
+    df_species = df[df["Species"] == sp]
+
+    # Describe numerical columns → mean, std, percentiles etc.
+    stats = df_species.describe()
+    print(stats)
+
+
+
+20. Write a program to cluster a set of points using K-means for IRIS dataset. Consider, K=3, clusters. Consider Euclidean distance as the distance measure. Randomly initialize a cluster mean as one of the data points. Iterate at least for 10 iterations. After iterations are over, print the final cluster means for each of the clusters.
+-->
+import pandas as pd
+import numpy as np
+import random
+
+# Load iris dataset
+df = pd.read_csv("e:/PROGRAMMING LANGUAGES/Python folder/DSML Asssignments/IRIS.csv")
+data = df.iloc[:, :4].values    # only numeric 4 columns
+
+K = 3
+# randomly select 3 points as initial centroids
+centroids = data[random.sample(range(len(data)), K)]
+
+# Euclidean distance
+def dist(a, b):
+    return np.sqrt(np.sum((a - b) ** 2))
+
+# Run 10 iterations
+for _ in range(10):
+    c1, c2, c3 = [], [], []
+    
+    for point in data:
+        d1 = dist(point, centroids[0])
+        d2 = dist(point, centroids[1])
+        d3 = dist(point, centroids[2])
+        
+        # assign to nearest cluster
+        if d1 < d2 and d1 < d3:
+            c1.append(point)
+        elif d2 < d1 and d2 < d3:
+            c2.append(point)
+        else:
+            c3.append(point)
+
+    # recompute centroids
+    centroids[0] = np.mean(c1, axis=0)
+    centroids[1] = np.mean(c2, axis=0)
+    centroids[2] = np.mean(c3, axis=0)
+
+# Print final cluster centroids
+print("\nFinal cluster means after 10 iterations:")
+print("Cluster 1 centroid:", centroids[0])
+print("Cluster 2 centroid:", centroids[1])
+print("Cluster 3 centroid:", centroids[2])
+
+
+
+ 
+21. Write a program to cluster a set of points using K-means for IRIS dataset. Consider, K=4, clusters. Consider Euclidean distance as the distance measure. Randomly initialize a cluster mean as one of the data points. Iterate at least for 10 iterations. After iterations are over, print the final cluster means for each of the clusters.
+-->
+import pandas as pd
+import numpy as np
+import random
+
+# Load iris dataset
+df = pd.read_csv("iris.csv")
+data = df.iloc[:, :4].values    # Use only numeric columns
+
+K = 4
+centroids = data[random.sample(range(len(data)), K)]   # random 4 starting points
+
+def dist(a, b):
+    return np.sqrt(np.sum((a - b) ** 2))   # Euclidean distance
+
+# Run 10 iterations
+for _ in range(10):
+    c1, c2, c3, c4 = [], [], [], []
+    
+    for p in data:
+        d = [dist(p, centroids[i]) for i in range(K)]
+        index = np.argmin(d)
+        
+        if index == 0: c1.append(p)
+        elif index == 1: c2.append(p)
+        elif index == 2: c3.append(p)
+        else: c4.append(p)
+
+    centroids[0] = np.mean(c1, axis=0)
+    centroids[1] = np.mean(c2, axis=0)
+    centroids[2] = np.mean(c3, axis=0)
+    centroids[3] = np.mean(c4, axis=0)
+
+print("\nFinal cluster means after 10 iterations:")
+print("Cluster 1:", centroids[0])
+print("Cluster 2:", centroids[1])
+print("Cluster 3:", centroids[2])
+print("Cluster 4:", centroids[3])
+
+
+
+
+
+22. Compute Accuracy, Error rate, Precision, Recall for the following confusion matrix.
+Actual Class\Predicted class	cancer = yes	cancer = no	Total	
+cancer = yes	90	210	300	
+cancer = no	140	9560	9700	
+Total	230	9770	10000
+-->
+TP = 90
+FP = 140
+FN = 210
+TN = 9560
+
+accuracy = (TP + TN) / (TP + TN + FP + FN)
+error_rate = (FP + FN) / (TP + TN + FP + FN)
+precision = TP / (TP + FP)
+recall = TP / (TP + FN)
+
+print("Accuracy =", accuracy)
+print("Error Rate =", error_rate)
+print("Precision =", precision)
+print("Recall =", recall)
+
+
+
+	
+23.    With reference to Table , obtain the Frequency table for the attribute age. From the frequency table you have obtained, calculate the information gain of the frequency table while splitting on Age. (Use step by step Python/Pandas commands)
+-->
+import pandas as pd
+import math
+
+# ----- Data Entry -----
+data = [
+    ["Young",  "High",   "No",  "Fair", "No"],
+    ["Young",  "High",   "No",  "Good", "No"],
+    ["Middle", "High",   "No",  "Fair", "Yes"],
+    ["Old",    "Medium", "No",  "Fair", "Yes"],
+    ["Old",    "Low",    "Yes", "Fair", "Yes"],
+    ["Old",    "Low",    "Yes", "Good", "No"],
+    ["Middle", "Low",    "Yes", "Good", "Yes"],
+    ["Young",  "Medium", "No",  "Fair", "No"],
+    ["Young",  "Low",    "Yes", "Fair", "Yes"],
+    ["Old",    "Medium", "Yes", "Fair", "Yes"],
+    ["Young",  "Medium", "Yes", "Good", "Yes"],
+    ["Middle", "Medium", "No",  "Fair", "Yes"],
+    ["Middle", "High",   "Yes", "Fair", "Yes"],
+    ["Old",    "Medium", "No",  "Good", "No"]
+]
+
+df = pd.DataFrame(data, columns=["Age", "Income", "Married", "Health", "Class"])
+
+# ----- Frequency Table of Age vs Class -----
+freq_age = pd.crosstab(df["Age"], df["Class"])
+print("Frequency Table of Age:")
+print(freq_age)
+
+# ----- Entropy function -----
+def entropy(series):
+    counts = series.value_counts()
+    total = len(series)
+    ent = 0
+    for c in counts:
+        p = c / total
+        ent += -p * math.log2(p)
+    return ent
+
+# ----- Total Entropy Before Split -----
+total_entropy = entropy(df["Class"])
+
+# ----- Entropy After Splitting on Age -----
+weighted_entropy = 0
+for age_value, subset in df.groupby("Age"):
+    weight = len(subset) / len(df)
+    ent_subset = entropy(subset["Class"])
+    weighted_entropy += weight * ent_subset
+
+# ----- Information Gain -----
+info_gain_age = total_entropy - weighted_entropy
+
+print("\nTotal Entropy:", total_entropy)
+print("Entropy After Split on Age:", weighted_entropy)
+print("\nInformation Gain for Age:", info_gain_age)
+
+
+
+ 
+
+24. Perform the following operations using Python on a suitable data set, counting unique values of data, format of each column, converting variable data type (e.g. from long to short, vice versa), identifying missing values and filling in the missing values.
+-->
+import pandas as pd
+
+# Step 1: Load dataset
+df = pd.read_csv("e:/PROGRAMMING LANGUAGES/Python folder/DSML Asssignments/Train Travel.csv")
+
+# Count unique values i
+print("\n--- Unique Value Counts ---")
+print(df.nunique())
+
+#  data types of each column
+print("\n--- Column Data Types ---")
+print(df.dtypes)
+
+# Step 4: Convert data types 
+for col in df.columns:
+    if df[col].dtype == "object":
+        df[col] = pd.to_numeric(df[col], errors='ignore')
+
+print("\n--- Updated Data Types After Conversion (if any) ---")
+print(df.dtypes)
+
+#Identify missing values
+print("\n--- Missing Values in Each Column ---")
+print(df.isnull().sum())
+
+# Categorical - mode, Numerical- mean
+for col in df.columns:
+    if df[col].dtype == "object":
+        df[col] = df[col].fillna(df[col].mode()[0])
+    else:
+        df[col] = df[col].fillna(df[col].mean())
+
+print("\n--- Missing Values After Filling ---")
+print(df.isnull().sum())
+
+
+
+25. Perform Data Cleaning, Data transformation using Python on any data set.
+-->
+import pandas as pd
+
+#  Step 1: Load dataset 
+df = pd.read_csv("e:/PROGRAMMING LANGUAGES/Python folder/DSML Asssignments/Train Travel.csv")
+print("\nInitial Dataset:")
+print(df.head())
+
+#  Step 2: Data Cleaning 
+
+# (a) Remove duplicate rows
+df = df.drop_duplicates()
+
+# (b) Identify missing values
+print("\nMissing values before cleaning:")
+print(df.isnull().sum())
+
+# (c) Fill missing values
+for col in df.columns:
+    if df[col].dtype == "object":      # categorical
+        df[col] = df[col].fillna(df[col].mode()[0])
+    else:                              # numerical
+        df[col] = df[col].fillna(df[col].mean())
+
+print("\nMissing values after cleaning:")
+print(df.isnull().sum())
+
+# (d) Fix wrong data type conversion (string → numeric where needed)
+for col in df.columns:
+    df[col] = pd.to_numeric(df[col], errors='ignore')
+
+print("\nData types after cleaning:")
+print(df.dtypes)
+
+
+# Step 3: Data Transformation 
+
+# Example 1: Create new column by transformation (TotalTravelCost = Distance × TicketPrice)
+if "Distance" in df.columns and "TicketPrice" in df.columns:
+    df["TotalTravelCost"] = df["Distance"] * df["TicketPrice"]
+
+# Example 2: Convert a categorical column into numeric codes (Label Encoding)
+for col in df.select_dtypes(include="object").columns:
+    df[col] = df[col].astype('category').cat.codes
+
+# Example 3: Normalize a numerical column (Min-Max Scaling)
+for col in df.select_dtypes(include=["int64", "float64"]).columns:
+    df[col] = (df[col] - df[col].min()) / (df[col].max() - df[col].min())
+
+print("\nDataset after Transformation:")
+print(df.head())
+
+# Step 4: Save Cleaned + Transformed File 
+# df.to_csv("Train Travel_Transformed.csv", index=False)
+
+
+
+
+
+
